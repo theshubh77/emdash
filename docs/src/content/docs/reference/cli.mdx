@@ -460,11 +460,21 @@ npx emdash schema add-field posts body --type portableText --label "Body Content
 npx emdash schema add-field posts featured --type boolean --required
 ```
 
-| Option       | Description                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| `--type`     | Field type: string, text, url, number, integer, boolean, datetime, select, multiSelect, portableText, image, file, reference, json, slug, or repeater (required) |
-| `--label`    | Field label (defaults to field slug)                                                             |
-| `--required` | Whether the field is required                                                                    |
+Pass field validation rules (such as repeater `subFields`, `minItems`, `maxItems`, selection `options`, reference `targetCollection`, or `allowedMimeTypes`) with `--validation` or `--validation-file`.
+
+```bash
+npx emdash schema add-field posts tldr_bullets --type repeater --label "TLDR" \
+  --validation '{"subFields":[{"slug":"text","label":"Bullet","type":"text","required":false}],"maxItems":5}'
+npx emdash schema add-field posts links --type repeater --validation-file ./links-validation.json
+```
+
+| Option              | Description                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `--type`            | Field type: string, text, url, number, integer, boolean, datetime, select, multiSelect, portableText, image, file, reference, json, slug, repeater, or blocks (required) |
+| `--label`           | Field label (defaults to field slug)                                                                                 |
+| `--required`        | Whether the field is required                                                                                        |
+| `--validation`      | Field validation rules as a JSON object string (mutually exclusive with `--validation-file`)                         |
+| `--validation-file` | Path to a JSON file containing the field validation object (mutually exclusive with `--validation`)                  |
 
 #### `schema remove-field <collection> <field>`
 

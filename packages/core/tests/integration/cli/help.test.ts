@@ -26,6 +26,17 @@ describe("CLI help", () => {
 		expect(output).not.toMatch(/^\s+plugin\s+/m);
 	});
 
+	it("lists repeater and validation options on schema add-field --help", () => {
+		const output = execFileSync("node", [CLI_BIN, "schema", "add-field", "--help"], {
+			encoding: "utf8",
+			env: CLI_ENV,
+		});
+
+		expect(output).toContain("repeater");
+		expect(output).toContain("--validation");
+		expect(output).toContain("--validation-file");
+	});
+
 	it.each([["dev"], ["auth", "secret"]])(
 		"fails scripts that call the removed `%s` command",
 		(...args) => {

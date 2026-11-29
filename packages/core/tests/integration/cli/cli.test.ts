@@ -119,6 +119,103 @@ describe("CLI Integration", () => {
 			// Clean up
 			await cli("schema", "delete", "cli_fields", "--force");
 		});
+
+		it("adds repeater fields with --validation and --validation-file", async () => {
+			const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+			const { join } = await import("node:path");
+			const { tmpdir } = await import("node:os");
+			const tempDir = mkdtempSync(join(tmpdir(), "emdash-cli-schema-"));
+
+			try {
+				await cli("schema", "create", "cli_repeater", "--label", "Repeater Test");
+
+				const inlineField = await cliJson<{
+					slug: string;
+					type: string;
+					validation?: {
+						subFields?: Array<{ slug: string; type: string; label: string }>;
+						minItems?: number;
+						maxItems?: number;
+					};
+				}>(
+					"schema",
+					"add-field",
+					"cli_repeater",
+					"bullets",
+					"--type",
+					"repeater",
+					"--label",
+					"Bullets",
+					"--validation",
+					JSON.stringify({
+						subFields: [{ slug: "text", label: "Bullet", type: "text", required: false }],
+						minItems: 1,
+						maxItems: 5,
+					}),
+				);
+				expect(inlineField.type).toBe("repeater");
+				expect(inlineField.validation?.subFields).toEqual([
+					{ slug: "text", label: "Bullet", type: "text", required: false },
+				]);
+				expect(inlineField.validation?.minItems).toBe(1);
+				expect(inlineField.validation?.maxItems).toBe(5);
+
+				const validationPath = join(tempDir, "links-validation.json");
+				writeFileSync(
+					validationPath,
+					JSON.stringify({
+						subFields: [
+							{ slug: "label", label: "Label", type: "string", required: true },
+							{ slug: "kind", label: "Kind", type: "select", options: ["docs", "repo"] },
+						],
+					}),
+					"utf-8",
+				);
+
+				const fileField = await cliJson<{
+					slug: string;
+					type: string;
+					validation?: {
+						subFields?: Array<{ slug: string; type: string; options?: string[] }>;
+					};
+				}>(
+					"schema",
+					"add-field",
+					"cli_repeater",
+					"links",
+					"--type",
+					"repeater",
+					"--validation-file",
+					validationPath,
+				);
+				expect(fileField.type).toBe("repeater");
+				expect(fileField.validation?.subFields).toHaveLength(2);
+				expect(fileField.validation?.subFields?.[1]?.options).toEqual(["docs", "repo"]);
+
+				let failure: { stderr?: string; status?: number } | undefined;
+				try {
+					await cli(
+						"schema",
+						"add-field",
+						"cli_repeater",
+						"bad_repeater",
+						"--type",
+						"repeater",
+						"--validation",
+						JSON.stringify({
+							subFields: [{ slug: "text", label: "Bullet", type: "bogus" }],
+						}),
+					);
+				} catch (error) {
+					failure = error as { stderr?: string; status?: number };
+				}
+				expect(failure).toBeDefined();
+				expect(failure?.stderr).toContain("validation.subFields.0.type");
+			} finally {
+				await cli("schema", "delete", "cli_repeater", "--force").catch(() => undefined);
+				rmSync(tempDir, { recursive: true, force: true });
+			}
+		});
 	});
 
 	// -----------------------------------------------------------------------
